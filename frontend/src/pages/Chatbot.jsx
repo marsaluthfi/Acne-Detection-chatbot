@@ -1,320 +1,673 @@
-
-import { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState, useRef, useEffect } from "react";
+import { Link } from "react-router-dom";
+import { useCart } from "../context/CartContext";
+import { useAuth } from "../context/AuthContext";
+import NavbarTools from "../components/NavbarTools";
 import {
   Send,
-  Sparkles,
-  Droplet,
-  FlaskConical,
-  Sun,
-  MessageCircle,
   RefreshCw,
-  ArrowLeft,
-  CheckCircle2
-} from 'lucide-react';
+  AlertCircle,
+  Loader2,
+  Wifi,
+  WifiOff,
+  Sliders,
+  Sparkles,
+  CheckCircle2,
+  History,
+  Plus,
+} from "lucide-react";
 
-import '../styles/chatbot.css';
+import "../styles/chatbot.css";
 
 const quickTopics = [
-  { icon: '✨', label: 'Minyak Berlebih & Jerawat' },
-  { icon: '💧', label: 'Kulit Berminyak tapi Dehidrasi' },
-  { icon: '🧴', label: 'Pilihan Pelembap Bebas Minyak' },
-  { icon: '♙', label: 'Kombinasi BHA & Niacinamide' },
-  { icon: '☀️', label: 'Rekomendasi Tabir Surya Matte' }
+  { icon: "🔍", label: "Konsultasi masalah kulit saya" },
+  { icon: "🔴", label: "Kulit saya berjerawat dan kemerahan" },
+  { icon: "✨", label: "Wajah saya berminyak dan kusam" },
+  { icon: "💧", label: "Kulit saya kering dan mengelupas" },
+  { icon: "🧴", label: "Rekomendasikan produk yang ada di toko" },
+  { icon: "☀️", label: "Ada sunscreen?" },
 ];
+
+const INITIAL_QUICK_REPLIES = [
+  "Konsultasi masalah kulit saya",
+  "Kulit saya berjerawat",
+  "Kulit saya kemerahan & perih",
+  "Kulit saya berminyak",
+  "Rekomendasikan produk yang ada di toko",
+  "Apa penyebab jerawat?",
+];
+
+const SLIDER_FIELDS = [
+  {
+    key: "jerawat",
+    label: "Jerawat / Bruntusan / Komedo",
+    hintLeft: "Tidak ada",
+    hintRight: "Sangat parah",
+  },
+  {
+    key: "iritasi",
+    label: "Kemerahan / Iritasi / Perih",
+    hintLeft: "Tidak ada",
+    hintRight: "Sangat meradang",
+  },
+  {
+    key: "keminyakan",
+    label: "Minyak Berlebih di Wajah",
+    hintLeft: "Normal",
+    hintRight: "Sangat berminyak",
+  },
+  {
+    key: "kekeringan",
+    label: "Kulit Kering / Ketarik / Mengelupas",
+    hintLeft: "Lembap",
+    hintRight: "Sangat kering",
+  },
+];
+
+const SCALE_LABELS = [
+  "Tidak mengalami",
+  "Sangat ringan",
+  "Ringan",
+  "Sedang",
+  "Berat",
+  "Sangat parah",
+];
+
+const VAR_LABELS = {
+  jerawat: "Jerawat",
+  iritasi: "Kemerahan/Iritasi",
+  keminyakan: "Keminyakan",
+  kekeringan: "Kekeringan",
+  normal: "Kulit Seimbang",
+};
 
 const initialMessage = {
   id: 1,
-  sender: 'bot',
+  sender: "bot",
   text: (
     <>
-      Halo, selamat datang di ruang konsultasi <strong>Rijema Dira.</strong>
-      <br /><br />
-      Saya siap membantu Anda memahami kondisi kulit wajah,
-      mengidentifikasi apakah kulit Anda tergolong berminyak atau
-      mengalami dehidrasi, serta memberikan panduan kandungan
-      skincare yang cocok. Silakan sampaikan keluhan Anda atau
-      pilih topik yang tersedia.
+      Halo kak! Selamat datang di ruang konsultasi{" "}
+      <strong>Rijema Dira.</strong>
+      <br />
+      <br />
+      Kamu tidak perlu repot mengetik panjang lebar — pilih menu di bawah ini
+      atau sampaikan keluhan singkatmu. Sebelum memberi solusi, Rijema Dira akan
+      menanyakan skala keparahan keluhanmu (<strong>0/5 – 5/5</strong>) lalu
+      menganalisisnya menggunakan metode <strong>Logika Fuzzy Mamdani</strong>.
     </>
-  )
+  ),
+  quickReplies: INITIAL_QUICK_REPLIES,
 };
 
-function getBotResponse(message) {
-  const text = message.toLowerCase();
+function renderFormattedText(content) {
+  if (typeof content !== "string") return content;
+  const parts = content.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith("**") && part.endsWith("**") ? (
+      <strong key={idx}>{part.slice(2, -2)}</strong>
+    ) : (
+      part
+    ),
+  );
+}
 
-  if (
-    text.includes('jerawat') ||
-    text.includes('berminyak') ||
-    text.includes('minyak')
-  ) {
-    return {
-      title: 'Panduan untuk Kulit Berminyak dan Berjerawat',
-      text: (
-        <>
-          Kombinasi area T-zone yang berminyak dan timbulnya jerawat
-          biasanya dapat berkaitan dengan produksi sebum berlebih,
-          pori tersumbat, atau iritasi kulit.
-          <br /><br />
-          <strong>Langkah Perawatan yang Tepat:</strong>
-          <ol>
-            <li>Gunakan pembersih gel dengan pH seimbang dua kali sehari.</li>
-            <li>
-              Pertimbangkan <em>Salicylic Acid (BHA 1-2%)</em> secara
-              bertahap untuk membantu membersihkan pori.
-            </li>
-            <li>
-              Gunakan <em>Niacinamide (2-5%)</em> untuk membantu
-              mengontrol produksi sebum.
-            </li>
-            <li>
-              Tetap gunakan pelembap ringan dan sunscreen pada pagi hari.
-            </li>
-          </ol>
-          <strong>Catatan:</strong> Mulai bahan aktif secara bertahap
-          dan hentikan jika terjadi iritasi.
-        </>
-      )
-    };
+async function sendToBackend(
+  authFetch,
+  message,
+  conversationId,
+  options = {},
+) {
+  const payload = {
+    message,
+    conversation_id: conversationId,
+    client_request_id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`,
+    interactive: true,
+    ...(options.action ? { action: options.action } : {}),
+    ...(options.symptom_updates ? { symptom_updates: options.symptom_updates } : {}),
+    ...(options.severities ? { severities: options.severities } : {}),
+  };
+  const res = await authFetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+
+  const text = await res.text();
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    data = null;
   }
 
-  if (
-    text.includes('dehidrasi') ||
-    text.includes('kering') ||
-    text.includes('hidrasi')
-  ) {
-    return {
-      title: 'Panduan Kulit Berminyak tetapi Dehidrasi',
-      text: (
-        <>
-          Kulit berminyak tidak selalu berarti kulit memiliki
-          kelembapan yang cukup. Kulit dapat menghasilkan minyak
-          berlebih sekaligus mengalami kekurangan air.
-          <br /><br />
-          <strong>Rekomendasi Perawatan:</strong>
-          <ol>
-            <li>Gunakan pembersih wajah yang lembut.</li>
-            <li>
-              Pilih serum dengan <em>Hyaluronic Acid</em> atau
-              Glycerin untuk membantu menjaga hidrasi.
-            </li>
-            <li>Gunakan pelembap gel yang ringan.</li>
-            <li>Hindari mencuci wajah secara berlebihan.</li>
-          </ol>
-        </>
-      )
-    };
-  }
-
-  if (
-    text.includes('pelembap') ||
-    text.includes('moisturizer') ||
-    text.includes('gel')
-  ) {
-    return {
-      title: 'Memilih Pelembap untuk Kulit Berminyak',
-      text: (
-        <>
-          Pelembap tetap diperlukan meskipun kulit Anda berminyak.
-          Pilih produk dengan tekstur ringan agar nyaman digunakan.
-          <br /><br />
-          <strong>Kandungan yang bisa dipertimbangkan:</strong>
-          <ol>
-            <li>Hyaluronic Acid untuk membantu hidrasi.</li>
-            <li>Niacinamide untuk membantu mengontrol sebum.</li>
-            <li>Ceramide untuk mendukung skin barrier.</li>
-            <li>Glycerin sebagai bahan humektan.</li>
-          </ol>
-          Carilah formula yang terasa nyaman dan tidak menyebabkan
-          reaksi negatif pada kulit Anda.
-        </>
-      )
-    };
-  }
-
-  if (
-    text.includes('bha') ||
-    text.includes('niacinamide') ||
-    text.includes('kandungan')
-  ) {
-    return {
-      title: 'Mengenal BHA dan Niacinamide',
-      text: (
-        <>
-          BHA dan Niacinamide memiliki fungsi yang berbeda dan dapat
-          menjadi bagian dari rutinitas perawatan kulit.
-          <br /><br />
-          <strong>BHA (Salicylic Acid):</strong>
-          <p>
-            Membantu mengeksfoliasi sel kulit mati dan membersihkan
-            pori yang tersumbat.
-          </p>
-          <br />
-          <strong>Niacinamide:</strong>
-          <p>
-            Membantu mendukung skin barrier dan mengatur produksi
-            sebum.
-          </p>
-          <br />
-          Gunakan bahan aktif secara bertahap dan perhatikan toleransi
-          kulit masing-masing.
-        </>
-      )
-    };
-  }
-
-  if (
-    text.includes('sunscreen') ||
-    text.includes('tabir surya') ||
-    text.includes('matahari')
-  ) {
-    return {
-      title: 'Rekomendasi Tabir Surya untuk Kulit Berminyak',
-      text: (
-        <>
-          Untuk kulit berminyak, Anda dapat mempertimbangkan
-          sunscreen bertekstur gel atau fluid dengan hasil akhir
-          matte.
-          <br /><br />
-          <strong>Hal yang perlu diperhatikan:</strong>
-          <ol>
-            <li>Pilih perlindungan minimal SPF 30 dan broad spectrum.</li>
-            <li>Pertimbangkan tekstur ringan yang nyaman.</li>
-            <li>Gunakan sesuai petunjuk pemakaian produk.</li>
-            <li>Aplikasikan ulang secara berkala, terutama saat terpapar matahari.</li>
-          </ol>
-        </>
-      )
-    };
-  }
-
-  if (
-    text.includes('halo') ||
-    text.includes('hai') ||
-    text.includes('hello')
-  ) {
-    return {
-      title: 'Halo! Senang bertemu dengan Anda.',
-      text: (
-        <>
-          Saya Rijema Dira Assistant. Saya siap membantu konsultasi
-          perawatan kulit Anda.
-          <br /><br />
-          Anda bisa menceritakan kondisi kulit, masalah jerawat,
-          produksi minyak, atau bertanya mengenai kandungan skincare.
-        </>
-      )
-    };
+  if (!res.ok || !data?.ok) {
+    throw new Error(
+      data?.reply ||
+        "Server backend belum merespons. Pastikan backend Flask berjalan di port 5000.",
+    );
   }
 
   return {
-    title: 'Mari kita kenali kondisi kulit Anda.',
-    text: (
-      <>
-        Terima kasih sudah bertanya! Agar saya dapat memberikan
-        panduan yang lebih sesuai, boleh ceritakan sedikit mengenai
-        kondisi kulit Anda?
-        <br /><br />
-        Misalnya:
-        <ol>
-          <li>Apakah wajah mudah berminyak?</li>
-          <li>Apakah sering muncul jerawat atau komedo?</li>
-          <li>Apakah kulit terasa kering atau tertarik setelah mencuci wajah?</li>
-        </ol>
-        Anda juga bisa memilih salah satu topik konsultasi di sebelah kiri.
-      </>
-    )
+    reply: data.reply,
+    products: Array.isArray(data.products) ? data.products : [],
+    promptSliders: data.prompt_sliders || null,
+    fuzzyDetail: data.fuzzy_detail || null,
+    quickReplies: Array.isArray(data.quick_replies) ? data.quick_replies : [],
+    isFallback: Boolean(data.is_fallback),
+    conversation: data.conversation || null,
+    savedMessage: data.message || null,
+    assessment: data.assessment || null,
   };
 }
 
+const formatPrice = (price) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(price));
+
+async function checkHealth(authFetch) {
+  try {
+    const res = await authFetch("/api/health");
+    return await res.json();
+  } catch {
+    return { backend: false, ollama: false };
+  }
+}
+
+function SymptomSliderCard({ initialValues, disabled, submitted, onSubmit }) {
+  const [values, setValues] = useState(() => ({
+    jerawat: initialValues?.jerawat ?? 0,
+    iritasi: initialValues?.iritasi ?? 0,
+    keminyakan: initialValues?.keminyakan ?? 0,
+    kekeringan: initialValues?.kekeringan ?? 0,
+  }));
+
+  const handleChange = (key, nextVal) => {
+    if (disabled || submitted) return;
+    setValues((prev) => ({ ...prev, [key]: Number(nextVal) }));
+  };
+
+  return (
+    <div className={`fuzzy-slider-card${submitted ? " is-submitted" : ""}`}>
+      <div className="fuzzy-slider-header">
+        <Sliders size={15} />
+        <span>Penilaian Keparahan Gejala (Skala 0/5 – 5/5)</span>
+      </div>
+
+      <div className="fuzzy-slider-list">
+        {SLIDER_FIELDS.map((field) => {
+          const val = values[field.key];
+          const pct = (val / 5) * 100;
+          return (
+            <div className="fuzzy-slider-row" key={field.key}>
+              <div className="fuzzy-slider-top">
+                <label htmlFor={`slider-${field.key}`}>{field.label}</label>
+                <span className={`fuzzy-scale-badge level-${val}`}>
+                  {val}/5 · {SCALE_LABELS[val]}
+                </span>
+              </div>
+
+              <input
+                id={`slider-${field.key}`}
+                type="range"
+                min="0"
+                max="5"
+                step="1"
+                value={val}
+                disabled={disabled || submitted}
+                onChange={(e) => handleChange(field.key, e.target.value)}
+                style={{
+                  background: `linear-gradient(to right, #d98e89 0%, #c96f69 ${pct}%, #efe2dc ${pct}%, #efe2dc 100%)`,
+                }}
+              />
+
+              <div className="fuzzy-slider-ticks">
+                <span>0 · {field.hintLeft}</span>
+                <span>1</span>
+                <span>2</span>
+                <span>3</span>
+                <span>4</span>
+                <span>5 · {field.hintRight}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {submitted ? (
+        <div className="fuzzy-slider-done">
+          <CheckCircle2 size={15} />
+          <span>Skala keluhan sudah dikirim ke mesin Fuzzy Mamdani</span>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="fuzzy-submit-btn"
+          disabled={disabled}
+          onClick={() => onSubmit(values)}
+        >
+          <Sparkles size={15} />
+          Analisis Kondisi Kulit (Fuzzy Mamdani)
+        </button>
+      )}
+    </div>
+  );
+}
+
+function FuzzyDetailPanel({ detail }) {
+  if (!detail) return null;
+  const score = Number(detail.skor_centroid || 0);
+  const severity = detail.tingkat_masalah || "ringan";
+  const sliders5 = detail.sliders_5 || {};
+  const inputs10 = detail.inputs_10 || {};
+  const fuzzifikasi = detail.fuzzifikasi || {};
+  const rules = detail.aturan_aktif || [];
+
+  return (
+    <div className="mamdani-card">
+      <div className="mamdani-summary">
+        <div>
+          <span className="mamdani-eyebrow">HASIL LOGIKA FUZZY MAMDANI</span>
+          <h4>
+            Tingkat Masalah:{" "}
+            <span className={`severity-pill ${severity}`}>
+              {severity.toUpperCase()}
+            </span>
+          </h4>
+        </div>
+        <div className="mamdani-score-box">
+          <strong>{score}</strong>
+          <span>/ 100 (Centroid)</span>
+        </div>
+      </div>
+
+      <div className="mamdani-meter">
+        <div
+          className={`mamdani-meter-fill ${severity}`}
+          style={{ width: `${Math.min(100, Math.max(4, score))}%` }}
+        />
+      </div>
+      <div className="mamdani-meter-legend">
+        <span>0 · Ringan (&lt;35)</span>
+        <span>Sedang (35–64.9)</span>
+        <span>Berat (≥65) · 100</span>
+      </div>
+
+      <details className="mamdani-details" open>
+        <summary>
+          Lihat Cara Berpikir Mesin Fuzzy Mamdani (Fuzzifikasi → Rule →
+          Defuzzifikasi)
+        </summary>
+
+        <div className="mamdani-step">
+          <strong>1. Fuzzifikasi (Derajat Keanggotaan μ)</strong>
+          <div className="mamdani-fuzz-grid">
+            {["jerawat", "iritasi", "keminyakan", "kekeringan"].map((key) => {
+              const deg = fuzzifikasi[key] || {};
+              return (
+                <div className="mamdani-fuzz-item" key={key}>
+                  <div className="mamdani-fuzz-title">
+                    <span>{VAR_LABELS[key]}</span>
+                    <code>
+                      {sliders5[key] ?? 0}/5 → {inputs10[key] ?? 0}/10
+                    </code>
+                  </div>
+                  <div className="mamdani-mu-tags">
+                    <span className={deg.rendah > 0 ? "active" : ""}>
+                      μRendah: {deg.rendah ?? 0}
+                    </span>
+                    <span className={deg.sedang > 0 ? "active" : ""}>
+                      μSedang: {deg.sedang ?? 0}
+                    </span>
+                    <span className={deg.tinggi > 0 ? "active" : ""}>
+                      μTinggi: {deg.tinggi ?? 0}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mamdani-step">
+          <strong>
+            2. Evaluasi Aturan Mamdani (Implikasi MIN & Agregasi MAX)
+          </strong>
+          <ul className="mamdani-rule-list">
+            {rules.map((r, idx) => (
+              <li key={idx}>
+                <code>α = {r.alpha}</code>
+                <span>{r.rule}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mamdani-step">
+          <strong>3. Defuzzifikasi Centroid & Fokus</strong>
+          <p>
+            Titik pusat area agregasi menghasilkan nilai tegas{" "}
+            <strong>{score}/100</strong> (kategori{" "}
+            <strong>{severity}</strong>, gejala dominan:{" "}
+            <strong>{VAR_LABELS[detail.gejala_dominan] || detail.gejala_dominan}</strong>
+            ).
+          </p>
+        </div>
+      </details>
+    </div>
+  );
+}
+
+function mapMessagesFromApi(items) {
+  return (items || []).map((item) => {
+    const metadata = item.metadata || {};
+    return {
+      id: item.id,
+      sender: item.sender === "assistant" ? "bot" : "user",
+      text: item.content,
+      products: metadata.products || [],
+      promptSliders: metadata.prompt_sliders || null,
+      fuzzyDetail: metadata.fuzzy_detail || null,
+      quickReplies: metadata.quick_replies || [],
+      time: item.created_at
+        ? new Date(item.created_at).toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          })
+        : "",
+    };
+  });
+}
+
+function formatConversationDate(isoString) {
+  if (!isoString) return "";
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("id-ID", {
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function Chatbot() {
+  const { addToCart } = useCart();
+  const { authFetch } = useAuth();
+  const [conversationId, setConversationId] = useState(null);
+  const [conversation, setConversation] = useState(null);
+  const [conversations, setConversations] = useState([]);
   const [messages, setMessages] = useState([
-    { ...initialMessage, time: 'Hari ini' }
+    { ...initialMessage, time: "Hari ini" },
   ]);
 
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(true);
+  const [backendStatus, setBackendStatus] = useState({
+    backend: null,
+    ollama: null,
+  });
   const bottomRef = useRef(null);
+  const conversationRef = useRef(conversationId);
+  const sendingRef = useRef(false);
+
+  const refreshConversations = async () => {
+    try {
+      const res = await authFetch("/api/conversations");
+      const data = await res.json();
+      if (res.ok && Array.isArray(data?.conversations)) {
+        setConversations(data.conversations);
+      }
+    } catch {
+      // Non-fatal: keep existing list if refresh fails
+    }
+  };
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    let active = true;
+    checkHealth(authFetch).then((status) => { if (active) setBackendStatus(status); });
+    const interval = setInterval(() => {
+      checkHealth(authFetch).then((status) => { if (active) setBackendStatus(status); });
+    }, 30000);
+    const restore = async () => {
+      try {
+        const listResponse = await authFetch("/api/conversations");
+        const listData = await listResponse.json();
+        if (!listResponse.ok) throw new Error(listData?.message || "Percakapan gagal dimuat.");
+        let list = listData.conversations || [];
+        let activeConversation = list[0];
+        if (!activeConversation) {
+          const createResponse = await authFetch("/api/conversations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({}),
+          });
+          const created = await createResponse.json();
+          if (!createResponse.ok) throw new Error(created?.message || "Percakapan gagal dibuat.");
+          activeConversation = created.conversation;
+          list = [activeConversation];
+        }
+        const detailResponse = await authFetch(`/api/conversations/${activeConversation.id}`);
+        const detail = await detailResponse.json();
+        if (!detailResponse.ok) throw new Error(detail?.message || "Riwayat percakapan gagal dimuat.");
+        if (!active) return;
+        setConversations(list);
+        conversationRef.current = activeConversation.id;
+        setConversationId(activeConversation.id);
+        setConversation(detail.conversation);
+        const restored = mapMessagesFromApi(detail.messages);
+        setMessages(restored.length ? restored : [{ ...initialMessage, time: "Hari ini" }]);
+      } catch (error) {
+        if (active) setMessages([{ id: Date.now(), sender: "bot", isError: true, text: error.message || "Riwayat percakapan gagal dimuat." }]);
+      } finally {
+        if (active) setIsRestoring(false);
+      }
+    };
+    restore();
+    return () => { active = false; clearInterval(interval); };
+  }, [authFetch]);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, isTyping]);
 
-  const sendMessage = (text) => {
+  const sendMessage = async (text, sourceMsgId = null, options = {}) => {
     const message = text.trim();
+    if (!message || isTyping || isRestoring || sendingRef.current || !conversationId) return;
+    sendingRef.current = true;
 
-    if (!message || isTyping) return;
-
-    const now = new Date().toLocaleTimeString('id-ID', {
-      hour: '2-digit',
-      minute: '2-digit'
+    const now = new Date().toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
     });
 
-    setMessages(prev => [
-      ...prev,
+    setMessages((prev) => [
+      ...prev.map((m) =>
+        sourceMsgId && m.id === sourceMsgId ? { ...m, sliderSubmitted: true } : m,
+      ),
       {
         id: Date.now(),
-        sender: 'user',
+        sender: "user",
         text: message,
-        time: now
-      }
+        time: now,
+      },
     ]);
 
-    setInput('');
+    setInput("");
     setIsTyping(true);
+    const sentConversationId = conversationId;
 
-    const response = getBotResponse(message);
+    try {
+      const result = await sendToBackend(
+        authFetch,
+        message,
+        sentConversationId,
+        options,
+      );
+      if (conversationRef.current !== sentConversationId) return;
+      setConversation(result.conversation);
+      refreshConversations();
 
-    setTimeout(() => {
-      setMessages(prev => [
+      setMessages((prev) => [
         ...prev,
         {
           id: Date.now() + 1,
-          sender: 'bot',
-          title: response.title,
-          text: response.text,
-          time: new Date().toLocaleTimeString('id-ID', {
-            hour: '2-digit',
-            minute: '2-digit'
-          })
-        }
+          sender: "bot",
+          text: result.reply,
+          products: result.products,
+          promptSliders: result.promptSliders,
+          fuzzyDetail: result.fuzzyDetail,
+          quickReplies: result.quickReplies,
+          isFallback: result.isFallback,
+          time: new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        },
       ]);
-
-      setIsTyping(false);
-    }, 700);
+    } catch (error) {
+      if (conversationRef.current !== sentConversationId) return;
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: Date.now() + 1,
+          sender: "bot",
+          isError: true,
+          text:
+            error.message ||
+            "Gagal menghubungi server. Pastikan backend sudah berjalan.",
+          time: new Date().toLocaleTimeString("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+        },
+      ]);
+    } finally {
+      sendingRef.current = false;
+      if (conversationRef.current === sentConversationId) setIsTyping(false);
+    }
   };
 
-  const newConversation = () => {
-    setMessages([{ ...initialMessage, id: Date.now(), time: 'Hari ini' }]);
-    setInput('');
-    setIsTyping(false);
+  const handleSliderSubmit = (msgId, sliderValues) => {
+    const summary = [
+      `Kemerahan ${sliderValues.iritasi}/5`,
+      `Jerawat ${sliderValues.jerawat}/5`,
+      `Minyak Berlebih ${sliderValues.keminyakan}/5`,
+      `Kulit Kering ${sliderValues.kekeringan}/5`,
+    ].join(", ");
+    const severities = {
+      acne: sliderValues.jerawat,
+      redness: sliderValues.iritasi,
+      oiliness: sliderValues.keminyakan,
+      dryness: sliderValues.kekeringan,
+    };
+    sendMessage(summary, msgId, { action: "submit_severity", severities });
+  };
+
+  const selectConversation = async (targetId) => {
+    if (!targetId || targetId === conversationId || isTyping || isRestoring) return;
+    setIsRestoring(true);
+    try {
+      const detailResponse = await authFetch(`/api/conversations/${targetId}`);
+      const detail = await detailResponse.json();
+      if (!detailResponse.ok) throw new Error(detail?.message || "Riwayat percakapan gagal dimuat.");
+      conversationRef.current = targetId;
+      setConversationId(targetId);
+      setConversation(detail.conversation);
+      const restored = mapMessagesFromApi(detail.messages);
+      setMessages(restored.length ? restored : [{ ...initialMessage, id: Date.now(), time: "Hari ini" }]);
+      setInput("");
+    } catch (error) {
+      setMessages((prev) => [
+        ...prev,
+        { id: Date.now(), sender: "bot", isError: true, text: error.message || "Gagal memuat sesi percakapan." },
+      ]);
+    } finally {
+      setIsRestoring(false);
+    }
+  };
+
+  const newConversation = async () => {
+    if (isTyping || isRestoring) return;
+    setIsTyping(true);
+    try {
+      const response = await authFetch("/api/conversations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({}),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data?.message || "Percakapan baru gagal dibuat.");
+      conversationRef.current = data.conversation.id;
+      setConversationId(data.conversation.id);
+      setConversation(data.conversation);
+      setConversations((prev) => [data.conversation, ...prev.filter((item) => item.id !== data.conversation.id)]);
+      setMessages([{ ...initialMessage, id: Date.now(), time: "Hari ini" }]);
+      setInput("");
+    } catch (error) {
+      setMessages((prev) => [...prev, { id: Date.now(), sender: "bot", isError: true, text: error.message || "Percakapan baru gagal dibuat." }]);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const renderStatus = () => {
+    if (backendStatus.backend === null) return null;
+
+    if (!backendStatus.backend) {
+      return (
+        <div className="connection-status offline">
+          <WifiOff size={14} />
+          <span>
+            Backend belum aktif — jalankan <code>start_backend.bat</code>
+          </span>
+        </div>
+      );
+    }
+
+    if (!backendStatus.ollama) {
+      return (
+        <div className="connection-status warning">
+          <AlertCircle size={14} />
+          <span>
+            Fuzzy Mamdani & Katalog aktif — jalankan <code>ollama serve</code>{" "}
+            jika ingin tanya jawab artikel bebas
+          </span>
+        </div>
+      );
+    }
+
+    return (
+      <div className="connection-status online">
+        <Wifi size={14} />
+        <span>Terhubung — Mesin Fuzzy Mamdani & AI siap konsultasi</span>
+      </div>
+    );
   };
 
   return (
     <div className="chatbot-page">
-
-      {/* HEADER */}
       <header className="chatbot-header">
         <Link to="/dashboard" className="chatbot-brand">
-          <span className="chatbot-brand-logo">RD</span>
-          <span>Rijema <b>Dira</b></span>
+          <img src="/rijema-logo-light.png" alt="Rijema Dira" />
         </Link>
-
-        <Link to="/dashboard" className="back-home">
-          <ArrowLeft size={16} />
-          Kembali ke Beranda
-        </Link>
+        <NavbarTools />
       </header>
 
       <main className="chatbot-layout">
-
-        {/* LEFT SIDEBAR */}
         <aside className="chatbot-sidebar">
-
           <div className="assistant-profile">
-            <div className="assistant-avatar">RD</div>
+            <img
+              className="assistant-avatar"
+              src="/rijema-logo-login.png"
+              alt="Logo Rijema Dira"
+            />
 
             <h2>Asisten Konsultasi</h2>
-            <p>Panduan Perawatan Kulit Personal</p>
+            <p>Sistem Pakar Fuzzy Mamdani</p>
 
             <span className="online-status">
               <span></span>
@@ -330,7 +683,7 @@ function Chatbot() {
                 key={index}
                 className="topic-button"
                 onClick={() => sendMessage(topic.label)}
-                disabled={isTyping}
+                disabled={isTyping || isRestoring}
               >
                 <span>{topic.icon}</span>
                 {topic.label}
@@ -338,64 +691,201 @@ function Chatbot() {
             ))}
           </div>
 
+          <div className="chat-history-panel">
+            <div className="chat-history-header">
+              <h3>
+                <History size={15} />
+                Riwayat Konsultasi
+              </h3>
+              <button
+                type="button"
+                className="history-new-btn"
+                onClick={newConversation}
+                disabled={isTyping || isRestoring}
+                title="Buat sesi konsultasi baru"
+              >
+                <Plus size={14} />
+                Baru
+              </button>
+            </div>
+
+            <div className="history-list">
+              {conversations.length === 0 ? (
+                <p className="history-empty">Belum ada riwayat sesi.</p>
+              ) : (
+                conversations.map((item) => {
+                  const isActive = item.id === conversationId;
+                  const statusLabel = item.status === "completed" ? "Selesai" : "Aktif";
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`history-item${isActive ? " active" : ""}`}
+                      onClick={() => selectConversation(item.id)}
+                      disabled={isTyping || isRestoring}
+                    >
+                      <div className="history-item-top">
+                        <span className="history-item-title">
+                          {item.title || "Konsultasi Baru"}
+                        </span>
+                        <span className={`history-status-badge ${item.status === "completed" ? "done" : "open"}`}>
+                          {statusLabel}
+                        </span>
+                      </div>
+                      <small className="history-item-date">
+                        {formatConversationDate(item.updated_at || item.created_at)}
+                      </small>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
         </aside>
 
-        {/* CHAT AREA */}
         <section className="chat-window">
-
-          {/* CHAT HEADER */}
           <div className="chat-window-header">
             <div className="chat-header-info">
               <div className="small-avatar">RD</div>
 
               <div>
                 <h2>Rijema Dira Assistant</h2>
-                <p><span></span> Sedang online & siap membantu</p>
+                <p>
+                  <span></span> Konsultasi Kulit Berbasis Fuzzy Mamdani
+                </p>
+                {conversation?.status && <small>Tahap: {conversation.status.replaceAll("_", " ")}</small>}
               </div>
             </div>
 
-            <button
-              className="new-chat-button"
-              onClick={newConversation}
-            >
+            <button className="new-chat-button" onClick={newConversation}>
               <RefreshCw size={14} />
               Mulai Percakapan Baru
             </button>
           </div>
 
-          {/* MESSAGES */}
+          {renderStatus()}
+
           <div className="chat-messages">
+            {messages.map((message, index) => {
+              const isLatestBot =
+                message.sender === "bot" && index === messages.length - 1;
+              return (
+                <div
+                  className={`message-row ${message.sender}${message.isError ? " error" : ""}`}
+                  key={message.id}
+                >
+                  {message.sender === "bot" && (
+                    <div
+                      className={`message-avatar${message.isError ? " error-avatar" : ""}`}
+                    >
+                      {message.isError ? "!" : "RD"}
+                    </div>
+                  )}
 
-            {messages.map(message => (
-              <div
-                className={`message-row ${message.sender}`}
-                key={message.id}
-              >
-                {message.sender === 'bot' && (
-                  <div className="message-avatar">RD</div>
-                )}
+                  <div className="message-content">
+                    <div
+                      className={`message-bubble${message.isError ? " error-bubble" : ""}`}
+                    >
+                      {message.title && <h3>{message.title}</h3>}
 
-                <div className="message-content">
-                  <div className="message-bubble">
-                    {message.title && (
-                      <h3>{message.title}</h3>
-                    )}
+                      <div style={{ whiteSpace: "pre-wrap" }}>
+                        {renderFormattedText(message.text)}
+                      </div>
 
-                    <div>{message.text}</div>
+                      {message.promptSliders && (
+                        <SymptomSliderCard
+                          initialValues={message.promptSliders}
+                          disabled={isTyping || isRestoring}
+                          submitted={Boolean(message.sliderSubmitted)}
+                          onSubmit={(vals) =>
+                            handleSliderSubmit(message.id, vals)
+                          }
+                        />
+                      )}
+
+                      {message.fuzzyDetail && (
+                        <FuzzyDetailPanel detail={message.fuzzyDetail} />
+                      )}
+
+                      {message.products?.length > 0 && (
+                        <div className="chat-product-cards">
+                          {message.products.map((product) => (
+                            <article
+                              className="chat-product-card"
+                              key={product.id}
+                            >
+                              <img
+                                src={product.image}
+                                alt={product.name}
+                                loading="lazy"
+                              />
+                              <div className="chat-product-card-body">
+                                <span>{product.category}</span>
+                                <h4>{product.name}</h4>
+                                <strong>{formatPrice(product.price)}</strong>
+                                <p>{product.description}</p>
+                                {product.skin && (
+                                  <small>
+                                    Metadata kulit toko: {product.skin}
+                                  </small>
+                                )}
+                                <div className="chat-product-card-actions">
+                                  <Link
+                                    to={`/produk?product=${encodeURIComponent(product.id)}`}
+                                  >
+                                    Lihat detail
+                                  </Link>
+                                  <button
+                                    type="button"
+                                    onClick={() => addToCart(product)}
+                                  >
+                                    Tambah ke keranjang
+                                  </button>
+                                </div>
+                              </div>
+                            </article>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {message.sender === "bot" &&
+                      message.quickReplies?.length > 0 &&
+                      isLatestBot && (
+                        <div className="chat-quick-chips">
+                          {message.quickReplies.map((chip, chipIdx) => (
+                            <button
+                              key={typeof chip === "string" ? chipIdx : `${chip.action}-${chip.label}-${chipIdx}`}
+                              type="button"
+                              className="chat-quick-chip"
+                              disabled={isTyping || isRestoring}
+                              onClick={() => sendMessage(
+                                typeof chip === "string" ? chip : chip.label,
+                                null,
+                                typeof chip === "string" ? {} : {
+                                  action: chip.action,
+                                  symptom_updates: chip.symptom_updates,
+                                },
+                              )}
+                            >
+                              {typeof chip === "string" ? chip : chip.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                    <span className="message-time">{message.time}</span>
                   </div>
-
-                  <span className="message-time">
-                    {message.time}
-                  </span>
                 </div>
-              </div>
-            ))}
+              );
+            })}
 
             {isTyping && (
               <div className="message-row bot">
                 <div className="message-avatar">RD</div>
                 <div className="message-bubble typing-indicator">
-                  Rijema Dira sedang mengetik...
+                  <Loader2 size={14} className="spin-icon" />
+                  Rijema Dira sedang memproses...
                 </div>
               </div>
             )}
@@ -403,11 +893,10 @@ function Chatbot() {
             <div ref={bottomRef} />
           </div>
 
-          {/* INPUT */}
           <div className="chat-input-area">
             <form
               className="chat-input-form"
-              onSubmit={e => {
+              onSubmit={(e) => {
                 e.preventDefault();
                 sendMessage(input);
               }}
@@ -415,26 +904,26 @@ function Chatbot() {
               <input
                 type="text"
                 value={input}
-                onChange={e => setInput(e.target.value)}
-                placeholder="Tuliskan pertanyaan seputar kondisi kulit Anda..."
-                disabled={isTyping}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Pilih menu di atas atau ketik keluhan singkatmu..."
+                disabled={isTyping || isRestoring}
               />
 
               <button
                 type="submit"
                 aria-label="Kirim pesan"
-                disabled={!input.trim() || isTyping}
+                disabled={!input.trim() || isTyping || isRestoring}
               >
                 <Send size={19} />
               </button>
             </form>
 
             <p className="chat-tips">
-              Tips: Anda dapat menanyakan rekomendasi pembersih wajah,
-              pelembap gel, maupun bahan aktif seperti BHA dan Niacinamide.
+              💡 Klik <strong>Konsultasi masalah kulit saya</strong> untuk
+              menggeser skala keparahan 0/5–5/5 dan melihat hasil perhitungan{" "}
+              <strong>Fuzzy Mamdani</strong> secara langsung.
             </p>
           </div>
-
         </section>
       </main>
     </div>

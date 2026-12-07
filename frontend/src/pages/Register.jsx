@@ -1,44 +1,53 @@
-
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Sparkles } from 'lucide-react';
-import '../styles/auth.css';
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
+import "../styles/auth.css";
+import { useAuth } from "../context/AuthContext";
 
 function Register() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const { register } = useAuth();
 
-  const handleRegister = (e) => {
+  const handleRegister = async (e) => {
     e.preventDefault();
 
     const form = e.currentTarget;
 
     if (form.password.value !== form.confirmPassword.value) {
-      alert('Password dan konfirmasi password tidak sama!');
+      alert("Password dan konfirmasi password tidak sama!");
       return;
     }
 
-    alert('Pendaftaran berhasil! Ini masih simulasi FrontEnd.');
-    navigate('/login');
+    setError("");
+    setSubmitting(true);
+    try {
+      await register({
+          nama_lengkap: form.fullName.value,
+          email: form.email.value,
+          password: form.password.value,
+      });
+      navigate("/dashboard");
+    } catch (requestError) {
+      setError(requestError.message || "Tidak dapat terhubung ke server.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="auth-page">
       <div className="auth-decoration">
         <div className="brand-content">
-          <div className="brand-icon">
-            <Sparkles size={30} />
-          </div>
+          <img className="register-brand-logo" src="/rijema-logo-color.png" alt="Logo Rijema Dira" />
 
-          <h1>Rijema Dira</h1>
-          <p className="brand-tagline">
-            Your Skin, Your Confidence.
-          </p>
+          <p className="brand-tagline">Your Skin, Your Confidence.</p>
 
           <div className="brand-description">
-            Every skin has its own story.
-            Start your journey with us.
+            Every skin has its own story. Start your journey with us.
           </div>
         </div>
 
@@ -49,16 +58,13 @@ function Register() {
       <div className="auth-form-section">
         <div className="auth-form-container">
           <div className="mobile-brand">
-            <Sparkles size={24} />
-            <span>Rijema Dira</span>
+            <img src="/rijema-logo-light.png" alt="" />
           </div>
 
           <div className="auth-heading">
             <span className="eyebrow">JOIN OUR COMMUNITY</span>
             <h2>Create Account</h2>
-            <p>
-              Create your account and discover your skin's needs.
-            </p>
+            <p>Create your account and discover your skin's needs.</p>
           </div>
 
           <form onSubmit={handleRegister}>
@@ -87,7 +93,7 @@ function Register() {
 
               <div className="password-wrapper">
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
                   name="password"
                   placeholder="Create a password"
                   minLength="6"
@@ -109,7 +115,7 @@ function Register() {
 
               <div className="password-wrapper">
                 <input
-                  type={showConfirm ? 'text' : 'password'}
+                  type={showConfirm ? "text" : "password"}
                   name="confirmPassword"
                   placeholder="Confirm your password"
                   required
@@ -125,8 +131,9 @@ function Register() {
               </div>
             </div>
 
-            <button type="submit" className="auth-button">
-              Create Account
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            <button type="submit" className="auth-button" disabled={submitting}>
+              {submitting ? "Creating account..." : "Create Account"}
             </button>
           </form>
 

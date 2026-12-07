@@ -1,0 +1,88 @@
+[
+  {
+    "id": 1,
+    "name": "Barber Daily Acne Care Oil-Control Face Wash",
+    "category": "Cleanser",
+    "price": 65000,
+    "rating": 4.8,
+    "image": "/Barber-Daily.jpeg",
+    "description": "Pembersih wajah dengan pH rendah yang mengandung salicylic acid untuk membantu membersihkan pori dan merawat kulit berjerawat.",
+    "ingredients": ["Salicylic Acid", "Niacinamide", "Allantoin", "Glycerin"],
+    "skin": "Kulit berminyak dan rentan berjerawat"
+  },
+  {
+    "id": 2,
+    "name": "Hanasui 10X Ceramide Probiotics Moisturizer Gel",
+    "category": "Moisturizer",
+    "price": 89000,
+    "rating": 4.9,
+    "image": "/Hanasui Moisturizer.jpeg",
+    "description": "Gel pelembap dengan ceramide dan probiotics untuk membantu menjaga kelembapan serta merawat skin barrier.",
+    "ingredients": ["Ceramides", "Probiotics"],
+    "skin": "Semua jenis kulit, termasuk kulit sensitif"
+  },
+  {
+    "id": 3,
+    "name": "Y.O.U Sunbrella Acne Shield Light Sunscreen SPF 50+ PA++++",
+    "category": "Sunscreen",
+    "price": 95000,
+    "rating": 4.9,
+    "image": "/Y.o.u Sunscreen.jpeg",
+    "description": "Tabir surya dengan aloe water, Zinc PCA, Centella Asiatica, ceramide, bisabolol, dan ectoin untuk kulit rentan berjerawat.",
+    "ingredients": [
+      "Aloe Water",
+      "Zinc PCA",
+      "Centella Asiatica",
+      "Ceramide",
+      "Bisabolol",
+      "Ectoin"
+    ],
+    "skin": "Kulit berminyak dan rentan berjerawat"
+  },
+  {
+    "id": 4,
+    "name": "Glad2Glow Pomegranate Niacinamide Power Bright Serum",
+    "category": "Serum",
+    "price": 110000,
+    "rating": 4.7,
+    "image": "/G2G Bright Serum.jpeg",
+    "description": "Serum dengan pomegranate dan niacinamide untuk membantu merawat noda serta warna kulit tidak merata.",
+    "ingredients": [
+      "Pomegranate",
+      "Niacinamide",
+      "Tranexamic Acid",
+      "Vitamin C",
+      "Ceramide"
+    ],
+    "skin": "Semua jenis kulit"
+  },
+  {
+    "id": 5,
+    "name": "Glad2Glow Centella Allantoin Soothing Gel Moisturizer",
+    "category": "Moisturizer",
+    "price": 78000,
+    "rating": 4.8,
+    "image": "/G2G Soothing Moisturizer.jpeg",
+    "description": "Pelembap gel dengan Centella Asiatica dan allantoin untuk membantu menenangkan kulit kemerahan.",
+    "ingredients": ["Centella Asiatica", "Allantoin", "Panthenol", "Ectoin"],
+    "skin": "Kulit sensitif dan mudah kemerahan"
+  },
+  {
+    "id": 6,
+    "name": "Azarine AHA-BHA-PHA Peeling Serum",
+    "category": "Serum",
+    "price": 105000,
+    "rating": 4.6,
+    "image": "/Azarine AHA Peeling Serum.jpeg",
+    "description": "Serum eksfoliasi dengan AHA, BHA, dan PHA untuk membantu merawat tekstur tidak rata, noda bekas jerawat, dan pori tersumbat.",
+    "ingredients": [
+      "Glycolic Acid",
+      "Mandelic Acid",
+      "Lactic Acid",
+      "Salicylic Acid",
+      "Lactobionic Acid",
+      "Papaya"
+    ],
+    "skin": "Kulit berminyak dan bertekstur, gunakan hati-hati pada kulit sensitif"
+  }
+]

@@ -1,35 +1,43 @@
-
-import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Sparkles } from 'lucide-react';
-import '../styles/auth.css';
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Eye, EyeOff } from "lucide-react";
+import "../styles/auth.css";
+import { useAuth } from "../context/AuthContext";
 
 function Login() {
   const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
+  const { login } = useAuth();
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-
-    navigate('/dashboard');
+    setError("");
+    setSubmitting(true);
+    const form = new FormData(e.currentTarget);
+    try {
+      await login(form.get("email"), form.get("password"));
+      navigate("/dashboard");
+    } catch (requestError) {
+      setError(requestError.message || "Tidak dapat terhubung ke server.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="auth-page">
       <div className="auth-decoration">
         <div className="brand-content">
-          <div className="brand-icon">
-            <Sparkles size={30} />
-          </div>
+          <img className="login-brand-logo" src="/rijema-logo-login.png" alt="Logo Rijema Dira" />
 
           <h1>Rijema Dira</h1>
-          <p className="brand-tagline">
-            Your Skin, Your Confidence.
-          </p>
+          <p className="brand-tagline">Your Skin, Your Confidence.</p>
 
           <div className="brand-description">
-            Discover the beauty of your skin
-            with the right care and attention.
+            Discover the beauty of your skin with the right care and attention.
           </div>
         </div>
 
@@ -40,26 +48,21 @@ function Login() {
       <div className="auth-form-section">
         <div className="auth-form-container">
           <div className="mobile-brand">
-            <Sparkles size={24} />
+            <img className="login-mobile-logo" src="/rijema-logo-login.png" alt="" />
             <span>Rijema Dira</span>
           </div>
 
           <div className="auth-heading">
             <span className="eyebrow">WELCOME BACK</span>
             <h2>Welcome Back!</h2>
-            <p>
-              Sign in to continue your skincare journey.
-            </p>
+            <p>Sign in to continue your skincare journey.</p>
           </div>
 
           <form onSubmit={handleLogin}>
+            {location.state?.message && <p className="auth-success" role="status">{location.state.message}</p>}
             <div className="form-group">
               <label>Email Address</label>
-              <input
-                type="email"
-                placeholder="Enter your email"
-                required
-              />
+              <input type="email" name="email" placeholder="Enter your email" required />
             </div>
 
             <div className="form-group">
@@ -67,7 +70,8 @@ function Login() {
 
               <div className="password-wrapper">
                 <input
-                  type={showPassword ? 'text' : 'password'}
+                  type={showPassword ? "text" : "password"}
+                  name="password"
                   placeholder="Enter your password"
                   required
                 />
@@ -91,14 +95,21 @@ function Login() {
               <a href="#forgot">Forgot password?</a>
             </div>
 
-            <button type="submit" className="auth-button">
-              Sign In
+            {error && <p className="auth-error" role="alert">{error}</p>}
+            <button type="submit" className="auth-button" disabled={submitting}>
+              {submitting ? "Signing in..." : "Sign In"}
             </button>
           </form>
 
           <div className="auth-switch">
             Don't have an account?
             <Link to="/register"> Create Account</Link>
+          </div>
+
+          <div className="auth-admin-option">
+            <p>Pengelola toko?</p>
+            <Link to="/login-admin">Masuk sebagai admin</Link>
+            <small>Mode lokal; akun admin belum diverifikasi.</small>
           </div>
 
           <div className="auth-footer">

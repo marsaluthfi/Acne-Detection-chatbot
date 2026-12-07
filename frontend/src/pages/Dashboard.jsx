@@ -15,6 +15,7 @@ import {
   CheckCircle2,
   Microscope,
 } from "lucide-react";
+import NavbarTools from "../components/NavbarTools";
 
 function Dashboard() {
   const skinProblems = [
@@ -161,21 +162,17 @@ function Dashboard() {
       {/* NAVBAR */}
       <header className="main-navbar">
         <Link to="/dashboard" className="navbar-brand">
-          <span className="brand-logo">RD</span>
-          <span>
-            Rijema <b>Dira</b>
-          </span>
+          <img className="navbar-brand-logo" src="/rijema-logo-light.png" alt="Rijema Dira" />
         </Link>
 
         <nav className="navbar-links">
           <a href="#karakteristik">Karakteristik Kulit</a>
           <a href="#kandungan">Kandungan Aktif</a>
           <a href="#rutinitas">Rutinitas Harian</a>
+          <Link to="/produk">Produk</Link>
         </nav>
 
-        <Link to="/chatbot" className="navbar-consult">
-          Konsultasi Kulit <ArrowRight size={16} />
-        </Link>
+        <NavbarTools />
       </header>
 
       <main>
@@ -198,6 +195,10 @@ function Dashboard() {
             <div className="hero-buttons">
               <Link to="/chatbot" className="button-primary">
                 Mulai Konsultasi Kulit
+              </Link>
+
+              <Link to="/produk" className="button-secondary">
+                Lihat Katalog Produk
               </Link>
 
               <a href="#karakteristik" className="button-secondary">
@@ -357,8 +358,7 @@ function Dashboard() {
         <div className="footer-grid">
           <div className="footer-brand">
             <Link to="/dashboard" className="footer-logo">
-              <span className="brand-logo">RD</span>
-              <span>Rijema Dira</span>
+              <img className="footer-brand-logo" src="/rijema-logo-color.png" alt="Rijema Dira" />
             </Link>
 
             <p>

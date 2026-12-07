@@ -1,0 +1,16 @@
+flask
+flask-cors
+requests
+numpy
+scikit-fuzzy
+python-dotenv
+supabase>=2.0.0
+pydantic>=2.7,<3
+google-genai
+scipy
+networkx
+packaging
+google-genai
+scipy
+networkx
+packaging
